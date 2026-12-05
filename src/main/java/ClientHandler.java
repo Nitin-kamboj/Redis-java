@@ -1,7 +1,4 @@
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
+import java.io.*;
 import java.net.Socket;
 
 public class ClientHandler implements Runnable {
@@ -13,15 +10,12 @@ public class ClientHandler implements Runnable {
 
     @Override
     public void run() {
-        try (
-                BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
-                PrintWriter out = new PrintWriter(clientSocket.getOutputStream(), true)
-        ) {
-            String inputLine;
-            // Read messages from this specific client until they disconnect
-            while ((inputLine = in.readLine()) != null) {
-                System.out.println("Received: " + inputLine);
-                out.println("Echo: " + inputLine);
+        try {
+            InputStream inputStream = clientSocket.getInputStream();
+            byte[] buffer = new byte[1024];
+            int bytesRead = inputStream.read(buffer);
+            while(bytesRead == inputStream.read(buffer)){
+                clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
             }
         } catch (IOException e) {
             System.err.println("Client connection error: " + e.getMessage());

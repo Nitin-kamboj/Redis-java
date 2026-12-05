@@ -22,8 +22,8 @@ public class Main {
           serverSocket.setReuseAddress(true);
           // Wait for connection from client.
           clientSocket = serverSocket.accept();
-          pool.execute(new ClientHandler(clientSocket));
           clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
+          pool.execute(new ClientHandler(clientSocket));
           InputStream inputStream = clientSocket.getInputStream();
           byte[] buffer = new byte[1024];
           int bytesRead = inputStream.read(buffer);
