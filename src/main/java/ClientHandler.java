@@ -7,6 +7,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ClientHandler implements Runnable {
     private final Socket clientSocket;
     private static ConcurrentHashMap<String, String> map = new ConcurrentHashMap<>();
+    private static ConcurrentHashMap<String, Long> secondsMap = new ConcurrentHashMap<>();
+    private static ConcurrentHashMap<String, Long> miliSecondMap = new ConcurrentHashMap<>();
 
     // different socketClient for every different user.
     public ClientHandler(Socket socket) {
@@ -38,11 +40,30 @@ public class ClientHandler implements Runnable {
                 }
                 else if(command.equalsIgnoreCase("SET")){
                     map.put(parts[4], parts[6]);
+                    secondsMap.remove(parts[4]);
+                    miliSecondMap.remove(parts[4]);
+                    if (parts.length > 8) {
+                        if (parts[8].equalsIgnoreCase("EX")) {
+                            secondsMap.put(parts[4], System.currentTimeMillis() + Long.parseLong(parts[10]) * 1000L);
+                        } else if (parts[8].equalsIgnoreCase("PX")) {
+                            miliSecondMap.put(parts[4],System.currentTimeMillis() + Long.parseLong(parts[10]));
+                        }
+                    }
                     clientSocket.getOutputStream().write("+OK\r\n".getBytes(StandardCharsets.UTF_8));
                 } else if (command.equalsIgnoreCase("GET")) {
                     String arg = parts[4];
                     String value = map.get(arg);
                     if(value == null){
+                        clientSocket.getOutputStream().write("$-1\r\n".getBytes());
+                    }
+                    else if(secondsMap.get(arg) != null && secondsMap.get(arg) <= System.currentTimeMillis()){
+                        map.remove(arg);
+                        secondsMap.remove(arg);
+                        clientSocket.getOutputStream().write("$-1\r\n".getBytes());
+                    }
+                    else if(miliSecondMap.get(arg) != null && miliSecondMap.get(arg) <= System.currentTimeMillis()){
+                        map.remove(arg);
+                        miliSecondMap.remove(arg);
                         clientSocket.getOutputStream().write("$-1\r\n".getBytes());
                     }
                     else {
