@@ -13,7 +13,6 @@ public class ClientHandler implements Runnable {
         try {
             InputStream inputStream = clientSocket.getInputStream();
             byte[] buffer = new byte[1024];
-            int bytesRead = inputStream.read(buffer);
             while(bytesRead == inputStream.read(buffer)){
                 clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
             }
