@@ -1,5 +1,6 @@
 import java.io.*;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 
 // used Runner here to handle user properly if one user is disconnected it won't affect other user.
 public class ClientHandler implements Runnable {
@@ -19,7 +20,20 @@ public class ClientHandler implements Runnable {
             byte[] buffer = new byte[1024];
             int bytesRead;
             while ((bytesRead = inputStream.read(buffer)) != -1) {
-                clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
+                String rawRequest = new String(buffer, 0, bytesRead, StandardCharsets.UTF_8);
+                String[] parts = rawRequest.split("\r\n");
+                if (parts.length < 3) continue;
+
+                String command = parts[2];
+                if(command.equalsIgnoreCase("PING")) {
+                    clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
+                }
+                else if(command.equalsIgnoreCase("ECHO")){
+                    String arg = parts[4];
+                    byte[] argBytes = arg.getBytes(StandardCharsets.UTF_8);
+                    String response = "$" + argBytes.length + "\r\n" + arg + "\r\n";
+                    clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
+                }
                 clientSocket.getOutputStream().flush();
             }
         } catch (IOException e) {
