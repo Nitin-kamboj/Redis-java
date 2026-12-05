@@ -2,6 +2,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class Main {
   public static void main(String[] args){
@@ -12,6 +14,7 @@ public class Main {
         ServerSocket serverSocket = null;
         Socket clientSocket = null;
         int port = 6379;
+        ExecutorService pool = Executors.newCachedThreadPool();
         try {
           serverSocket = new ServerSocket(port);
           // Since the tester restarts your program quite often, setting SO_REUSEADDR
@@ -19,6 +22,7 @@ public class Main {
           serverSocket.setReuseAddress(true);
           // Wait for connection from client.
           clientSocket = serverSocket.accept();
+          pool.execute(new ClientHandler(clientSocket));
           clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
           InputStream inputStream = clientSocket.getInputStream();
           byte[] buffer = new byte[1024];
