@@ -1,10 +1,12 @@
 import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ConcurrentHashMap;
 
 // used Runner here to handle user properly if one user is disconnected it won't affect other user.
 public class ClientHandler implements Runnable {
     private final Socket clientSocket;
+    private static ConcurrentHashMap<String, String> map = new ConcurrentHashMap<>();
 
     // different socketClient for every different user.
     public ClientHandler(Socket socket) {
@@ -33,6 +35,21 @@ public class ClientHandler implements Runnable {
                     byte[] argBytes = arg.getBytes(StandardCharsets.UTF_8);
                     String response = "$" + argBytes.length + "\r\n" + arg + "\r\n";
                     clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
+                }
+                else if(command.equalsIgnoreCase("SET")){
+                    map.put(parts[4], parts[6]);
+                    clientSocket.getOutputStream().write("+OK\r\n".getBytes(StandardCharsets.UTF_8));
+                } else if (command.equalsIgnoreCase("GET")) {
+                    String arg = parts[4];
+                    String value = map.get(arg);
+                    if(value == null){
+                        clientSocket.getOutputStream().write("$-1\r\n".getBytes());
+                    }
+                    else {
+                        byte[] valueBytes = value.getBytes(StandardCharsets.UTF_8);
+                        String response = "$" + valueBytes.length + "\r\n" + value + "\r\n";
+                        clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
+                    }
                 }
                 clientSocket.getOutputStream().flush();
             }
