@@ -13,8 +13,10 @@ public class ClientHandler implements Runnable {
         try {
             InputStream inputStream = clientSocket.getInputStream();
             byte[] buffer = new byte[1024];
-            while(bytesRead == inputStream.read(buffer)){
+            int bytesRead;
+            while ((bytesRead = inputStream.read(buffer)) != -1) {
                 clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
+                clientSocket.getOutputStream().flush();
             }
         } catch (IOException e) {
             System.err.println("Client connection error: " + e.getMessage());
