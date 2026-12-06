@@ -144,6 +144,19 @@ public class ClientHandler implements Runnable {
                     String response = ":" + size + "\r\n";
                     clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
                 }
+                else if (command.equalsIgnoreCase("LPOP")) {
+                    String key = parts[4];
+                    List<String> list = listMap.get(key);
+                    if(list.isEmpty()){
+                        clientSocket.getOutputStream().write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
+                    }
+                    else {
+                        String removed_item = list.removeFirst();
+                        byte[] itemBytes = removed_item.getBytes(StandardCharsets.UTF_8);
+                        String response = "$" + itemBytes.length + "\r\n" + removed_item + "\r\n";
+                        clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
+                    }
+                }
                 clientSocket.getOutputStream().flush();
             }
         } catch (IOException e) {
