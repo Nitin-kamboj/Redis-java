@@ -97,21 +97,28 @@ public class ClientHandler implements Runnable {
                             ArrayList<String> list = listMap.get(parts[4]);
                             int start_index = Integer.parseInt(parts[6]);
                             int end_index = Integer.parseInt(parts[8]);
-                            if (start_index > end_index || list.size() <= start_index) {
+                            if (start_index < 0) {
+                                start_index = Math.max(0, list.size() + start_index);
+                            }
+                            if (end_index < 0) {
+                                end_index = list.size() + end_index;
+                            }
+                            if (start_index > end_index || list.size() <= start_index || end_index < 0) {
                                 clientSocket.getOutputStream().write("*0\r\n".getBytes());
                             }
                             else {
-                                if (end_index >= list.size()) {
-                                    end_index = list.size() - 1;
-                                }
-                                String response = "*" + (end_index - start_index + 1) + "\r\n";
-                                while (start_index <= end_index && start_index < list.size()) {
-                                    String item = list.get(start_index);
-                                    byte[] itemBytes = item.getBytes(StandardCharsets.UTF_8);
-                                    response += "$" + itemBytes.length + "\r\n" + item + "\r\n";
-                                    start_index++;
-                                }
-                                clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
+                                    if (end_index >= list.size()) {
+                                        end_index = list.size() - 1;
+                                    }
+                                    String response = "*" + (end_index - start_index + 1) + "\r\n";
+                                    while (start_index <= end_index && start_index < list.size()) {
+                                        String item = list.get(start_index);
+                                        byte[] itemBytes = item.getBytes(StandardCharsets.UTF_8);
+                                        response += "$" + itemBytes.length + "\r\n" + item + "\r\n";
+                                        start_index++;
+                                    }
+                                    clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
+
                             }
                         }
                 }
