@@ -81,8 +81,12 @@ public class ClientHandler implements Runnable {
                     if(list == null){
                         listMap.put(parts[4], new ArrayList<>());
                     }
-                    list = listMap.get(arg);
-                    list.add(parts[6]);
+                    int i = 6;
+                    while(i < parts.length){
+                        list = listMap.get(arg);
+                        list.add(parts[i]);
+                        i+=2;
+                    }
                     String response = ":" + list.size() + "\r\n";
                     clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
                 }
