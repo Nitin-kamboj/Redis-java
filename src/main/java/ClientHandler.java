@@ -1,21 +1,31 @@
 import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 // used Runner here to handle user properly if one user is disconnected it won't affect other user.
 public class ClientHandler implements Runnable {
     private final Socket clientSocket;
+    private static final Object listLock = new Object();
     private static ConcurrentHashMap<String, String> map = new ConcurrentHashMap<>();
     private static ConcurrentHashMap<String, Long> secondsMap = new ConcurrentHashMap<>();
     private static ConcurrentHashMap<String, Long> miliSecondMap = new ConcurrentHashMap<>();
     private static ConcurrentHashMap<String, ArrayList<String>> listMap = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, Deque<BlockedWaiter>> waitersMap = new ConcurrentHashMap<>();
 
     // different socketClient for every different user.
     public ClientHandler(Socket socket) {
         this.clientSocket = socket;
+    }
+
+    private static class BlockedWaiter {
+        String poppedKey;
+        String poppedValue;
+        boolean fulfilled = false;
     }
 
     // this run function is used to send response to the user.
@@ -75,25 +85,28 @@ public class ClientHandler implements Runnable {
                         clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
                     }
                 }
-                else if(command.equalsIgnoreCase("RPUSH")){
+                else if(command.equalsIgnoreCase("RPUSH")) {
+                    synchronized (listLock){
                     String arg = parts[4];
-                    List<String> list = listMap.get(arg);
-                    if(list == null){
+                    ArrayList<String> list = listMap.get(arg);
+                    if (list == null) {
                         listMap.put(parts[4], new ArrayList<>());
                     }
                     int i = 6;
-                    while(i < parts.length){
+                    while (i < parts.length) {
                         list = listMap.get(arg);
                         list.add(parts[i]);
-                        i+=2;
+                        i += 2;
                     }
                     String response = ":" + list.size() + "\r\n";
                     clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
+                    notifyWaiters(parts[4], list);
+                }
                 } else if (command.equalsIgnoreCase("LRANGE")) {
-                        if(!listMap.containsKey(parts[4])){
+                    synchronized (listLock) {
+                        if (!listMap.containsKey(parts[4])) {
                             clientSocket.getOutputStream().write("*0\r\n".getBytes());
-                        }
-                        else {
+                        } else {
                             ArrayList<String> list = listMap.get(parts[4]);
                             int start_index = Integer.parseInt(parts[6]);
                             int end_index = Integer.parseInt(parts[8]);
@@ -105,26 +118,27 @@ public class ClientHandler implements Runnable {
                             }
                             if (start_index > end_index || list.size() <= start_index || end_index < 0) {
                                 clientSocket.getOutputStream().write("*0\r\n".getBytes());
-                            }
-                            else {
-                                    if (end_index >= list.size()) {
-                                        end_index = list.size() - 1;
-                                    }
-                                    String response = "*" + (end_index - start_index + 1) + "\r\n";
-                                    while (start_index <= end_index && start_index < list.size()) {
-                                        String item = list.get(start_index);
-                                        byte[] itemBytes = item.getBytes(StandardCharsets.UTF_8);
-                                        response += "$" + itemBytes.length + "\r\n" + item + "\r\n";
-                                        start_index++;
-                                    }
-                                    clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
+                            } else {
+                                if (end_index >= list.size()) {
+                                    end_index = list.size() - 1;
+                                }
+                                String response = "*" + (end_index - start_index + 1) + "\r\n";
+                                while (start_index <= end_index && start_index < list.size()) {
+                                    String item = list.get(start_index);
+                                    byte[] itemBytes = item.getBytes(StandardCharsets.UTF_8);
+                                    response += "$" + itemBytes.length + "\r\n" + item + "\r\n";
+                                    start_index++;
+                                }
+                                clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
 
                             }
                         }
+                    }
                 }
                 else if(command.equalsIgnoreCase("LPUSH")){
+                    synchronized (listLock){
                     String arg = parts[4];
-                    List<String> list = listMap.get(arg);
+                    ArrayList<String> list = listMap.get(arg);
                     if(list == null){
                         listMap.put(parts[4], new ArrayList<>());
                     }
@@ -136,6 +150,8 @@ public class ClientHandler implements Runnable {
                     }
                     String response = ":" + list.size() + "\r\n";
                     clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
+                    notifyWaiters(arg,list);
+                    }
                 }
                 else if (command.equalsIgnoreCase("LLEN")) {
                     String key = parts[4];
@@ -194,6 +210,80 @@ public class ClientHandler implements Runnable {
                         }
                     }
                 }
+                else if (command.equalsIgnoreCase("BLPOP")) {
+                    double timeoutSeconds = Double.parseDouble(parts[parts.length - 1]);
+                    long timeoutMillis = (long) (timeoutSeconds * 1000L);
+                    ArrayList<String> keys = new ArrayList<>();
+                    for (int i = 4; i < parts.length - 2; i += 2) {
+                        keys.add(parts[i]);
+                    }
+
+                    String poppedKey = null;
+                    String poppedValue = null;
+
+                    synchronized (listLock) {
+                        // 1. Check if any key already has an item
+                        for (String key : keys) {
+                            ArrayList<String> list = listMap.get(key);
+                            if (list != null && !list.isEmpty()) {
+                                poppedKey = key;
+                                poppedValue = list.removeFirst();
+                                if (list.isEmpty()) listMap.remove(key);
+                                break;
+                            }
+                        }
+
+                        // 2. Only block if ALL lists were empty
+                        if (poppedValue == null) {
+                            BlockedWaiter waiter = new BlockedWaiter();
+                            for (String key : keys) {
+                                waitersMap.computeIfAbsent(key, k -> new ArrayDeque<>()).addLast(waiter);
+                            }
+
+                            long deadline = (timeoutMillis > 0) ? System.currentTimeMillis() + timeoutMillis : 0L;
+                            while (!waiter.fulfilled) {
+                                try {
+                                    if (timeoutSeconds == 0) {
+                                        listLock.wait();
+                                    } else {
+                                        long remaining = deadline - System.currentTimeMillis();
+                                        if (remaining <= 0) break;
+                                        listLock.wait(remaining);
+                                    }
+                                } catch (InterruptedException e) {
+                                    Thread.currentThread().interrupt();
+                                    break;
+                                }
+                            }
+
+                            // 3. Clean up waiter safely
+                            for (String key : keys) {
+                                Deque<BlockedWaiter> waiterQue = waitersMap.get(key);
+                                if (waiterQue != null) {
+                                    waiterQue.remove(waiter);
+                                    if (waiterQue.isEmpty()) waitersMap.remove(key);
+                                }
+                            }
+
+                            if (waiter.fulfilled) {
+                                poppedKey = waiter.poppedKey;
+                                poppedValue = waiter.poppedValue;
+                            }
+                        }
+                    }
+
+                    // 4. Write RESP response (*2 array if popped, *-1 if timed out)
+                    if (poppedValue == null) {
+                        clientSocket.getOutputStream().write("*-1\r\n".getBytes(StandardCharsets.UTF_8));
+                    } else {
+                        byte[] keyBytes = poppedKey.getBytes(StandardCharsets.UTF_8);
+                        byte[] valBytes = poppedValue.getBytes(StandardCharsets.UTF_8);
+                        String response = "*2\r\n"
+                                + "$" + keyBytes.length + "\r\n" + poppedKey + "\r\n"
+                                + "$" + valBytes.length + "\r\n" + poppedValue + "\r\n";
+                        clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
+                    }
+                }
                 clientSocket.getOutputStream().flush();
             }
         } catch (IOException e) {
@@ -205,5 +295,26 @@ public class ClientHandler implements Runnable {
                 e.printStackTrace();
             }
         }
+    }
+
+    // notify waiter if any element is added for BLPOP function
+    private static void notifyWaiters(String key, ArrayList<String> list) {
+        Deque<BlockedWaiter> queue = waitersMap.get(key);
+        if (queue == null || queue.isEmpty()) return;
+
+        boolean wokeAny = false;
+        while (!queue.isEmpty() && !list.isEmpty()) {
+            BlockedWaiter waiter = queue.pollFirst();
+            if (waiter != null && !waiter.fulfilled) {
+                waiter.poppedKey = key;
+                waiter.poppedValue = list.removeFirst();
+                waiter.fulfilled = true;
+                wokeAny = true;
+            }
+        }
+
+        if (list.isEmpty()) listMap.remove(key);
+        if (queue.isEmpty()) waitersMap.remove(key);
+        if (wokeAny) listLock.notifyAll();
     }
 }
