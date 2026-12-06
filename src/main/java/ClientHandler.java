@@ -1,6 +1,8 @@
 import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 // used Runner here to handle user properly if one user is disconnected it won't affect other user.
@@ -9,6 +11,7 @@ public class ClientHandler implements Runnable {
     private static ConcurrentHashMap<String, String> map = new ConcurrentHashMap<>();
     private static ConcurrentHashMap<String, Long> secondsMap = new ConcurrentHashMap<>();
     private static ConcurrentHashMap<String, Long> miliSecondMap = new ConcurrentHashMap<>();
+    private static ConcurrentHashMap<String, ArrayList<String>> listMap = new ConcurrentHashMap<>();
 
     // different socketClient for every different user.
     public ClientHandler(Socket socket) {
@@ -71,6 +74,17 @@ public class ClientHandler implements Runnable {
                         String response = "$" + valueBytes.length + "\r\n" + value + "\r\n";
                         clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
                     }
+                }
+                else if(command.equalsIgnoreCase("RPUSH")){
+                    String arg = parts[4];
+                    List<String> list = listMap.get(arg);
+                    if(list == null){
+                        listMap.put(parts[4], new ArrayList<>());
+                    }
+                    list = listMap.get(arg);
+                    list.add(parts[6]);
+                    String response = ":" + list.size() + "\r\n";
+                    clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
                 }
                 clientSocket.getOutputStream().flush();
             }
