@@ -122,6 +122,21 @@ public class ClientHandler implements Runnable {
                             }
                         }
                 }
+                else if(command.equalsIgnoreCase("LPUSH")){
+                    String arg = parts[4];
+                    List<String> list = listMap.get(arg);
+                    if(list == null){
+                        listMap.put(parts[4], new ArrayList<>());
+                    }
+                    int i = 6;
+                    while(i < parts.length){
+                        list = listMap.get(arg);
+                        list.addFirst(parts[i]);
+                        i+=2;
+                    }
+                    String response = ":" + list.size() + "\r\n";
+                    clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
+                }
                 clientSocket.getOutputStream().flush();
             }
         } catch (IOException e) {
