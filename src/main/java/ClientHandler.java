@@ -147,14 +147,51 @@ public class ClientHandler implements Runnable {
                 else if (command.equalsIgnoreCase("LPOP")) {
                     String key = parts[4];
                     List<String> list = listMap.get(key);
-                    if(list.isEmpty()){
-                        clientSocket.getOutputStream().write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
-                    }
-                    else {
-                        String removed_item = list.removeFirst();
-                        byte[] itemBytes = removed_item.getBytes(StandardCharsets.UTF_8);
-                        String response = "$" + itemBytes.length + "\r\n" + removed_item + "\r\n";
-                        clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
+
+                    if (parts.length > 6) {
+                        int count = Integer.parseInt(parts[6]);
+                        if (list == null || count <= 0) {
+                            clientSocket.getOutputStream().write("*0\r\n".getBytes(StandardCharsets.UTF_8));
+                        } else {
+                            synchronized (list) {
+                                if (list.isEmpty()) {
+                                    clientSocket.getOutputStream().write("*0\r\n".getBytes(StandardCharsets.UTF_8));
+                                } else {
+                                    int popCount = Math.min(count, list.size());
+                                    StringBuilder sb = new StringBuilder();
+                                    sb.append("*").append(popCount).append("\r\n");
+
+                                    for (int i = 0; i < popCount; i++) {
+                                        String removed = list.removeFirst();
+                                        byte[] itemBytes = removed.getBytes(StandardCharsets.UTF_8);
+                                        sb.append("$").append(itemBytes.length).append("\r\n")
+                                                .append(removed).append("\r\n");
+                                    }
+                                    if (list.isEmpty()) {
+                                        listMap.remove(key);
+                                    }
+                                    clientSocket.getOutputStream(.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+                                }
+                            }
+                        }
+                    } else {
+                        if (list == null) {
+                            clientSocket.getOutputStream(.write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
+                        } else {
+                            synchronized (list) {
+                                if (list.isEmpty()) {
+                                    clientSocket.getOutputStream(.write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
+                                } else {
+                                    String removedItem = list.removeFirst();
+                                    if (list.isEmpty()) {
+                                        listMap.remove(key);
+                                    }
+                                    byte[] itemBytes = removedItem.getBytes(StandardCharsets.UTF_8);
+                                    String response = "$" + itemBytes.length + "\r\n" + removedItem + "\r\n";
+                                    clientSocket.getOutputStream(.write(response.getBytes(StandardCharsets.UTF_8));
+                                }
+                            }
+                        }
                     }
                 }
                 clientSocket.getOutputStream().flush();
