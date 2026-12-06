@@ -170,17 +170,17 @@ public class ClientHandler implements Runnable {
                                     if (list.isEmpty()) {
                                         listMap.remove(key);
                                     }
-                                    clientSocket.getOutputStream(.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+                                    clientSocket.getOutputStream().write(sb.toString().getBytes(StandardCharsets.UTF_8));
                                 }
                             }
                         }
                     } else {
                         if (list == null) {
-                            clientSocket.getOutputStream(.write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
+                            clientSocket.getOutputStream().write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
                         } else {
                             synchronized (list) {
                                 if (list.isEmpty()) {
-                                    clientSocket.getOutputStream(.write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
+                                    clientSocket.getOutputStream().write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
                                 } else {
                                     String removedItem = list.removeFirst();
                                     if (list.isEmpty()) {
@@ -188,7 +188,7 @@ public class ClientHandler implements Runnable {
                                     }
                                     byte[] itemBytes = removedItem.getBytes(StandardCharsets.UTF_8);
                                     String response = "$" + itemBytes.length + "\r\n" + removedItem + "\r\n";
-                                    clientSocket.getOutputStream(.write(response.getBytes(StandardCharsets.UTF_8));
+                                    clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
                                 }
                             }
                         }
