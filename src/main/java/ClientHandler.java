@@ -89,6 +89,31 @@ public class ClientHandler implements Runnable {
                     }
                     String response = ":" + list.size() + "\r\n";
                     clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
+                } else if (command.equalsIgnoreCase("LRANGE")) {
+                        if(!listMap.containsKey(parts[4])){
+                            clientSocket.getOutputStream().write("*0\r\n".getBytes());
+                        }
+                        else {
+                            ArrayList<String> list = listMap.get(parts[4]);
+                            int start_index = Integer.parseInt(parts[6]);
+                            int end_index = Integer.parseInt(parts[8]);
+                            if (start_index > end_index || list.size() <= start_index) {
+                                clientSocket.getOutputStream().write("*0\r\n".getBytes());
+                            }
+                            else {
+                                if (end_index >= list.size()) {
+                                    end_index = list.size() - 1;
+                                }
+                                String response = "*" + (end_index - start_index + 1) + "\r\n";
+                                while (start_index <= end_index && start_index < list.size()) {
+                                    String item = list.get(start_index);
+                                    byte[] itemBytes = item.getBytes(StandardCharsets.UTF_8);
+                                    response += "$" + itemBytes.length + "\r\n" + item + "\r\n";
+                                    start_index++;
+                                }
+                                clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
+                            }
+                        }
                 }
                 clientSocket.getOutputStream().flush();
             }
