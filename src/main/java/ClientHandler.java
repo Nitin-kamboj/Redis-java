@@ -286,6 +286,7 @@ public class ClientHandler implements Runnable {
                 } else if (command.equalsIgnoreCase("INCR")) {
                     String key = parts[4];
                     if(!map.containsKey(key)){
+                        map.put(key,"1");
                         clientSocket.getOutputStream().write((":"+ "1" + "\r\n").getBytes());
                     }
                     else{
