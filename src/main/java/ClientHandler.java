@@ -65,7 +65,7 @@ public class ClientHandler implements Runnable {
                 if (!setMulti) {
                     if(!transctionQueue.isEmpty()){
                         String input = transctionQueue.poll();
-                        parts = rawRequest.split("\r\n");
+                        parts = input.split("\r\n");
                     }
                     if (command.equalsIgnoreCase("PING")) {
                         clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
