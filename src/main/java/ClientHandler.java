@@ -62,10 +62,13 @@ public class ClientHandler implements Runnable {
                     transctionQueue.add(rawRequest);
                     clientSocket.getOutputStream().write("+QUEUED\r\n".getBytes());
                 }
+
+                // To execute all the commands
                 if (!setMulti) {
                     if(!transctionQueue.isEmpty()){
                         String input = transctionQueue.poll();
                         parts = input.split("\r\n");
+                        command = parts[2];
                     }
                     if (command.equalsIgnoreCase("PING")) {
                         clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
