@@ -45,7 +45,7 @@ public class ClientHandler implements Runnable {
                     setMulti = true;
                     clientSocket.getOutputStream().write("+OK\r\n".getBytes());
                 }
-                if (command.equalsIgnoreCase("EXEC")) {
+                else if (command.equalsIgnoreCase("EXEC")) {
                     if(setMulti == false){
                         clientSocket.getOutputStream().write("-ERR EXEC without MULTI\r\n".getBytes());
                     }
