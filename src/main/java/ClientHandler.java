@@ -44,7 +44,8 @@ public class ClientHandler implements Runnable {
                 if(command.equalsIgnoreCase("MULTI")){
                     setMulti = true;
                     clientSocket.getOutputStream().write("+OK\r\n".getBytes());
-                } else if (command.equalsIgnoreCase("EXEC")) {
+                }
+                if (command.equalsIgnoreCase("EXEC")) {
                     if(setMulti == false){
                         clientSocket.getOutputStream().write("-ERR EXEC without MULTI\r\n".getBytes());
                     }
@@ -55,6 +56,11 @@ public class ClientHandler implements Runnable {
                     else {
                         setMulti = false;
                     }
+                }
+                // if setMulti is true, to include all the next function inside the queue until "EXEC" is called
+                else if(setMulti){
+                    transctionQueue.add(rawRequest);
+                    clientSocket.getOutputStream().write("+QUEUED\r\n".getBytes());
                 }
                 if (!setMulti) {
                     if (command.equalsIgnoreCase("PING")) {
@@ -306,11 +312,7 @@ public class ClientHandler implements Runnable {
                     }
                     clientSocket.getOutputStream().flush();
                 }
-                // if setMulti is false, to include all the next function inside the queue until "EXEC" is called
-                else{
-                    transctionQueue.add(rawRequest);
-                    clientSocket.getOutputStream().write("+QUEUED\r\n".getBytes());
-                }
+
             }
         } catch (IOException e) {
             System.err.println("Client connection error: " + e.getMessage());
