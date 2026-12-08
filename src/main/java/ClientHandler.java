@@ -35,7 +35,7 @@ public class ClientHandler implements Runnable {
             InputStream inputStream = clientSocket.getInputStream();
             byte[] buffer = new byte[1024];
             int bytesRead;
-            while ((bytesRead = inputStream.read(buffer)) != -1) {
+            while ((bytesRead = inputStream.read(buffer)) != -1 || (!setMulti && !transctionQueue.isEmpty())) {
                 String rawRequest = new String(buffer, 0, bytesRead, StandardCharsets.UTF_8);
                 String[] parts = rawRequest.split("\r\n");
                 if (parts.length < 3) continue;
@@ -63,6 +63,10 @@ public class ClientHandler implements Runnable {
                     clientSocket.getOutputStream().write("+QUEUED\r\n".getBytes());
                 }
                 if (!setMulti) {
+                    if(!transctionQueue.isEmpty()){
+                        String input = transctionQueue.poll();
+                        parts = rawRequest.split("\r\n");
+                    }
                     if (command.equalsIgnoreCase("PING")) {
                         clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
                     } else if (command.equalsIgnoreCase("ECHO")) {
