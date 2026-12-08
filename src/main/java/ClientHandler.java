@@ -283,6 +283,17 @@ public class ClientHandler implements Runnable {
                                 + "$" + valBytes.length + "\r\n" + poppedValue + "\r\n";
                         clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
                     }
+                } else if (command.equalsIgnoreCase("INCR")) {
+                    String key = parts[4];
+                    if(!map.containsKey(key)){
+                        clientSocket.getOutputStream().write((":"+ "-1" + "\r\n").getBytes());
+                    }
+                    else{
+                        Long value = Long.parseLong(map.get(key)) + 1;
+                        map.put(key, String.valueOf(value));
+                        clientSocket.getOutputStream().write((":"+ map.get(key) + "\r\n").getBytes());
+                    }
+
                 }
                 clientSocket.getOutputStream().flush();
             }
