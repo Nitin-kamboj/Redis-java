@@ -49,6 +49,7 @@ public class ClientHandler implements Runnable {
                         clientSocket.getOutputStream().write("-ERR EXEC without MULTI\r\n".getBytes());
                     }
                     else if(transctionQueue.isEmpty()){
+                        setMulti = false;
                         clientSocket.getOutputStream().write("*0\r\n".getBytes());
                     }
                     else {
