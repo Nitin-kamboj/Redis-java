@@ -290,9 +290,14 @@ public class ClientHandler implements Runnable {
                         clientSocket.getOutputStream().write((":"+ "1" + "\r\n").getBytes());
                     }
                     else{
-                        Long value = Long.parseLong(map.get(key)) + 1;
-                        map.put(key, String.valueOf(value));
-                        clientSocket.getOutputStream().write((":"+ map.get(key) + "\r\n").getBytes());
+                        try {
+                            Long value = Long.parseLong(map.get(key)) + 1;
+                            map.put(key, String.valueOf(value));
+                            clientSocket.getOutputStream().write((":" + map.get(key) + "\r\n").getBytes());
+                        }
+                        catch(NumberFormatException e){
+                            clientSocket.getOutputStream().write("-ERR value is not an integer or out of range\r\n".getBytes());
+                        }
                     }
 
                 }
