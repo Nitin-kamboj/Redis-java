@@ -65,7 +65,17 @@ public class ClientHandler implements Runnable {
                         }
                         clientSocket.getOutputStream().write(arrayResponse.toString().getBytes(StandardCharsets.UTF_8));
                     }
+                } else if (command.equalsIgnoreCase("DISCARD")) {
+                    if (!setMulti) {
+                        clientSocket.getOutputStream().write("-ERR DISCARD without MULTI\r\n".getBytes(StandardCharsets.UTF_8));
+                    }
+                    else {
+                        setMulti = false;
+                        transctionQueue.clear();
+                        clientSocket.getOutputStream().write("+OK\r\n".getBytes(StandardCharsets.UTF_8));
+                    }
                 }
+
                 // if setMulti is true, to include all the next function inside the queue until "EXEC" is called
                 else if(setMulti){
                     transctionQueue.add(rawRequest);
