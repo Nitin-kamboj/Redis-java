@@ -308,7 +308,8 @@ public class ClientHandler implements Runnable {
                 }
                 // if setMulti is false, to include all the next function inside the queue until "EXEC" is called
                 else{
-
+                    transctionQueue.add(rawRequest);
+                    clientSocket.getOutputStream().write("+QUEUED\r\n".getBytes());
                 }
             }
         } catch (IOException e) {
