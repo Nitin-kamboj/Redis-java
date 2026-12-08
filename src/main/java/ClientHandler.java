@@ -13,7 +13,7 @@ public class ClientHandler implements Runnable {
     private static ConcurrentHashMap<String, Long> miliSecondMap = new ConcurrentHashMap<>();
     private static ConcurrentHashMap<String, ArrayList<String>> listMap = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, Deque<BlockedWaiter>> waitersMap = new ConcurrentHashMap<>();
-    private static boolean setMulti = false;
+    private boolean setMulti = false;
     Queue<String> transctionQueue = new ArrayDeque<>();
 
     // different socketClient for every different user.
