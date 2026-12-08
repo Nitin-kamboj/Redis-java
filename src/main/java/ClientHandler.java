@@ -1,10 +1,7 @@
 import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.List;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 // used Runner here to handle user properly if one user is disconnected it won't affect other user.
@@ -17,6 +14,7 @@ public class ClientHandler implements Runnable {
     private static ConcurrentHashMap<String, ArrayList<String>> listMap = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, Deque<BlockedWaiter>> waitersMap = new ConcurrentHashMap<>();
     private static boolean setMulti = false;
+    Queue<String> transctionQueue = new ArrayDeque<>();
 
     // different socketClient for every different user.
     public ClientHandler(Socket socket) {
@@ -49,6 +47,9 @@ public class ClientHandler implements Runnable {
                 } else if (command.equalsIgnoreCase("EXEC")) {
                     if(setMulti == false){
                         clientSocket.getOutputStream().write("-ERR EXEC without MULTI\r\n".getBytes());
+                    }
+                    else if(transctionQueue.isEmpty()){
+                        clientSocket.getOutputStream().write("*0\r\n".getBytes());
                     }
                     else {
                         setMulti = false;
