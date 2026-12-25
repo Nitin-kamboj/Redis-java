@@ -18,6 +18,9 @@ public class ClientHandler implements Runnable {
     private String role;
     private final String master_replid = "8371b4fb1155b71f4a04d3e1bc3e18c4a990aeeb";
     private int offset = 0;
+    private static final byte[] EMPTY_RDB = Base64.getDecoder().decode(
+            "UkVESVMwMDEx+glyZWRpcy12ZXIFNy4yLjD6CnJlZGlzLWJpdHPAQPoFY3RpbWXCbQi8ZfoIdXNlZC1tZW3CsMQQAPoIYW9mLWJhc2XAAP/wbjv+wP9aog=="
+    );
 
     // different socketClient for every different user.
     public ClientHandler(Socket socket, String role) {
@@ -84,6 +87,17 @@ public class ClientHandler implements Runnable {
                 else if(setMulti){
                     transctionQueue.add(rawRequest);
                     clientSocket.getOutputStream().write("+QUEUED\r\n".getBytes());
+                }
+                else if (command.equalsIgnoreCase("PSYNC")) {
+                    OutputStream out = clientSocket.getOutputStream();
+                    // 1. Send FULLRESYNC header
+                    String fullResync = "+FULLRESYNC " + master_replid + " " + offset + "\r\n";
+                    out.write(fullResync.getBytes(StandardCharsets.UTF_8));
+
+                    // 2. Send RDB length prefix, then raw binary bytes (NO trailing \r\n)
+                    String rdbHeader = "$" + EMPTY_RDB.length + "\r\n";
+                    out.write(rdbHeader.getBytes(StandardCharsets.UTF_8));
+                    out.write(EMPTY_RDB);
                 }
                 else {
                     String response = executeCommand(parts);
@@ -359,11 +373,6 @@ public class ClientHandler implements Runnable {
         }
         else if(command.equalsIgnoreCase("REPLCONF")){
             return "+OK\r\n";
-        }
-        else if (command.equalsIgnoreCase("PSYNC")){
-            String replid = master_replid;
-            String response = "+FULLRESYNC " + replid + " 0\r\n";
-            return response;
         }
         return "-ERR unknown command '" + command + "'\r\n";
     }
