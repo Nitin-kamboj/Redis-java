@@ -342,6 +342,9 @@ public class ClientHandler implements Runnable {
                     return "-ERR value is not an integer or out of range\r\n";
                 }
             }
+        } else if (command.equalsIgnoreCase(("WATCH"))) {
+            return "+OK\r\n";
+
         }
 
         return "-ERR unknown command '" + command + "'\r\n";
