@@ -1,7 +1,9 @@
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -29,8 +31,20 @@ public class Main {
           }
       }
       String role = isReplica ? "slave" : "master";
+
         ExecutorService pool = Executors.newCachedThreadPool();
         try {
+            if (isReplica && masterHost != null && masterPort != -1) {
+                try {
+                    Socket masterSocket = new Socket(masterHost, masterPort);
+                    OutputStream masterOut = masterSocket.getOutputStream();
+                    String pingCommand = "*1\r\n$4\r\nPING\r\n";
+                    masterOut.write(pingCommand.getBytes(StandardCharsets.UTF_8));
+                    masterOut.flush();
+                } catch (IOException e) {
+                    System.out.println("Failed to connect to master: " + e.getMessage());
+                }
+            }
           serverSocket = new ServerSocket(port);
           // Since the tester restarts your program quite often, setting SO_REUSEADDR
           // ensures that we don't run into 'Address already in use' errors
