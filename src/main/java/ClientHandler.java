@@ -357,6 +357,9 @@ public class ClientHandler implements Runnable {
             byte[] infoBytes = info.getBytes(StandardCharsets.UTF_8);
             return "$" + infoBytes.length + "\r\n" + info + "\r\n";
         }
+        else if(command.equalsIgnoreCase("REPLCONF")){
+            return "\"+OK\\r\\n\".getBytes()";
+        }
         return "-ERR unknown command '" + command + "'\r\n";
     }
 
