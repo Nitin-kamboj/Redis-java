@@ -6,6 +6,8 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 
 public class Main {
   public static void main(String[] args){
@@ -38,9 +40,28 @@ public class Main {
                 try {
                     Socket masterSocket = new Socket(masterHost, masterPort);
                     OutputStream masterOut = masterSocket.getOutputStream();
+                    BufferedReader masterIn = new BufferedReader(
+                            new InputStreamReader(masterSocket.getInputStream(), StandardCharsets.UTF_8));
+
+                    // 1. Send PING and wait for +PONG\r\n
                     String pingCommand = "*1\r\n$4\r\nPING\r\n";
                     masterOut.write(pingCommand.getBytes(StandardCharsets.UTF_8));
                     masterOut.flush();
+                    masterIn.readLine();
+
+                    // 2a. Send REPLCONF listening-port <PORT> and wait for +OK\r\n
+                    String portStr = String.valueOf(port);
+                    String replconf1 = "*3\r\n$8\r\nREPLCONF\r\n$14\r\nlistening-port\r\n$"
+                            + portStr.length() + "\r\n" + portStr + "\r\n";
+                    masterOut.write(replconf1.getBytes(StandardCharsets.UTF_8));
+                    masterOut.flush();
+                    masterIn.readLine();
+
+                    // 2b. Send REPLCONF capa psync2 and wait for +OK\r\n
+                    String replconf2 = "*3\r\n$8\r\nREPLCONF\r\n$4\r\ncapa\r\n$6\r\npsync2\r\n";
+                    masterOut.write(replconf2.getBytes(StandardCharsets.UTF_8));
+                    masterOut.flush();
+                    masterIn.readLine();
                 } catch (IOException e) {
                     System.out.println("Failed to connect to master: " + e.getMessage());
                 }
