@@ -16,6 +16,8 @@ public class ClientHandler implements Runnable {
     private boolean setMulti = false;
     Queue<String> transctionQueue = new ArrayDeque<>();
     private String role;
+    private final String master_replid = "8371b4fb1155b71f4a04d3e1bc3e18c4a990aeeb";
+    private int offset = 0;
 
     // different socketClient for every different user.
     public ClientHandler(Socket socket, String role) {
@@ -349,11 +351,12 @@ public class ClientHandler implements Runnable {
 
         }
         else if (command.equalsIgnoreCase("INFO")) {
-            String info = "role:" + this.role;
+            String info = "role:" + this.role
+                    + "\r\nmaster_replid:" + master_replid
+                    + "\r\nmaster_repl_offset:" + offset;
             byte[] infoBytes = info.getBytes(StandardCharsets.UTF_8);
             return "$" + infoBytes.length + "\r\n" + info + "\r\n";
         }
-
         return "-ERR unknown command '" + command + "'\r\n";
     }
 
