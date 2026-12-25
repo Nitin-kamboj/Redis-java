@@ -14,12 +14,21 @@ public class Main {
         ServerSocket serverSocket = null;
         Socket clientSocket = null;
         int port = 6379;
+        boolean isReplica = false;
+        String masterHost = null;
+        int masterPort = -1;
       for (int i = 0; i < args.length - 1; i++) {
           if (args[i].equals("--port")) {
               port = Integer.parseInt(args[i + 1]);
-              break;
+          }
+          else if(args[i].equals("--replicaof")){
+              isReplica = true;
+              String[] masterInfo = args[++i].split(" ");
+              masterHost = masterInfo[0];
+              masterPort = Integer.parseInt(masterInfo[1]);
           }
       }
+      String role = isReplica ? "slave" : "master";
         ExecutorService pool = Executors.newCachedThreadPool();
         try {
           serverSocket = new ServerSocket(port);
@@ -30,7 +39,7 @@ public class Main {
           // The below loop is to handle multiple client, even though if there is only 1 client this loop will run one time
           while (true) {
             clientSocket = serverSocket.accept();
-            pool.execute(new ClientHandler(clientSocket));
+            pool.execute(new ClientHandler(clientSocket, role));
           }
         } catch (IOException e) {
           System.out.println("IOException: " + e.getMessage());

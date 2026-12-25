@@ -15,10 +15,12 @@ public class ClientHandler implements Runnable {
     private static final ConcurrentHashMap<String, Deque<BlockedWaiter>> waitersMap = new ConcurrentHashMap<>();
     private boolean setMulti = false;
     Queue<String> transctionQueue = new ArrayDeque<>();
+    private String role;
 
     // different socketClient for every different user.
-    public ClientHandler(Socket socket) {
+    public ClientHandler(Socket socket, String role) {
         this.clientSocket = socket;
+        this.role = role;
     }
 
     private static class BlockedWaiter {
@@ -347,7 +349,7 @@ public class ClientHandler implements Runnable {
 
         }
         else if (command.equalsIgnoreCase("INFO")) {
-            String info = "role:master";
+            String info = "role:" + this.role;
             byte[] infoBytes = info.getBytes(StandardCharsets.UTF_8);
             return "$" + infoBytes.length + "\r\n" + info + "\r\n";
         }
