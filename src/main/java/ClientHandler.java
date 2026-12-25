@@ -360,6 +360,11 @@ public class ClientHandler implements Runnable {
         else if(command.equalsIgnoreCase("REPLCONF")){
             return "+OK\r\n";
         }
+        else if (command.equalsIgnoreCase("PSYNC")){
+            String replid = master_replid;
+            String response = "+FULLRESYNC " + replid + " 0\r\n";
+            return response;
+        }
         return "-ERR unknown command '" + command + "'\r\n";
     }
 
