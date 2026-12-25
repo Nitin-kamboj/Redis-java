@@ -346,6 +346,11 @@ public class ClientHandler implements Runnable {
             return "+OK\r\n";
 
         }
+        else if (command.equalsIgnoreCase("INFO")) {
+            String info = "role:master";
+            byte[] infoBytes = info.getBytes(StandardCharsets.UTF_8);
+            return "$" + infoBytes.length + "\r\n" + info + "\r\n";
+        }
 
         return "-ERR unknown command '" + command + "'\r\n";
     }
