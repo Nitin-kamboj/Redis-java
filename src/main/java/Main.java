@@ -47,7 +47,7 @@ public class Main {
                     masterOut.flush();
                     masterIn.read(buffer); // reads +PONG\r\n
 
-// 2a. Send REPLCONF listening-port <PORT>
+                    // 2a. Send REPLCONF listening-port <PORT>
                     String portStr = String.valueOf(port);
                     String replconf1 = "*3\r\n$8\r\nREPLCONF\r\n$14\r\nlistening-port\r\n$"
                             + portStr.length() + "\r\n" + portStr + "\r\n";
@@ -55,11 +55,18 @@ public class Main {
                     masterOut.flush();
                     masterIn.read(buffer); // reads +OK\r\n
 
-// 2b. Send REPLCONF capa psync2
+                    // 2b. Send REPLCONF capa psync2
                     String replconf2 = "*3\r\n$8\r\nREPLCONF\r\n$4\r\ncapa\r\n$6\r\npsync2\r\n";
                     masterOut.write(replconf2.getBytes(StandardCharsets.UTF_8));
                     masterOut.flush();
                     masterIn.read(buffer); // reads +OK\r\n
+
+                    //3 PSYNC
+                    String psync = "*3\r\n$5\r\nPSYNC\r\n$1\r\n?\r\n$2\r\n-1\r\n";
+                    masterOut.write(psync.getBytes(StandardCharsets.UTF_8));
+                    masterOut.flush();
+                    masterIn.read(buffer);
+
                 } catch (IOException e) {
                     System.out.println("Failed to connect to master: " + e.getMessage());
                 }
