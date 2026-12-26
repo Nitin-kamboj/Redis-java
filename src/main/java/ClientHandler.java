@@ -418,7 +418,11 @@ public class ClientHandler implements Runnable {
                 return "+OK\r\n";
         }
         else if(command.equalsIgnoreCase("WAIT")){
-                return ":0\r\n";
+                String numOfReplica = parts[4];
+                String time = parts[6];
+
+
+            return ":" + replicas.size() + "\r\n";
         }
         return "-ERR unknown command '" + command + "'\r\n";
     }
