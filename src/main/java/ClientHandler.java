@@ -106,8 +106,12 @@ public class ClientHandler implements Runnable {
                     replicas.add(out);
                 }
                 else {
+                    boolean isGetAck = command.equalsIgnoreCase("REPLCONF")
+                            && parts.length > 4
+                            && parts[4].equalsIgnoreCase("GETACK");
+
                     String response = executeCommand(parts);
-                    if (response != null  && !isFromMaster) {
+                    if (response != null && (!isFromMaster || isGetAck)) {
                         clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
                     }
                     if (command.equalsIgnoreCase("SET")) {
