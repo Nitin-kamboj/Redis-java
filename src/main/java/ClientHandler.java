@@ -50,9 +50,6 @@ public class ClientHandler implements Runnable {
             while ((parts = readCommandAsParts(inputStream)) != null) {
                 String rawRequest = String.join("\r\n", parts) + "\r\n";
                 if (parts.length < 3) continue;
-                if (isFromMaster) {
-                    this.offset += rawRequest.getBytes(StandardCharsets.UTF_8).length;
-                }
 
                 String command = parts[2];
                 if(command.equalsIgnoreCase("MULTI")){
@@ -143,6 +140,10 @@ public class ClientHandler implements Runnable {
                     }
                 }
                 clientSocket.getOutputStream().flush();
+
+                if (isFromMaster) {
+                    this.offset += rawRequest.getBytes(StandardCharsets.UTF_8).length;
+                }
             }
         } catch (IOException e) {
             System.err.println("Client connection error: " + e.getMessage());
