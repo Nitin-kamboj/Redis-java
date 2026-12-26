@@ -49,7 +49,10 @@ public class ClientHandler implements Runnable {
             String[] parts;
             while ((parts = readCommandAsParts(inputStream)) != null) {
                 String rawRequest = String.join("\r\n", parts) + "\r\n";
-                if (parts.length < 3) continue;
+                if (parts.length < 3) continue;'
+                if (isFromMaster) {
+                    this.offset += rawRequest.getBytes(StandardCharsets.UTF_8).length;
+                }
 
                 String command = parts[2];
                 if(command.equalsIgnoreCase("MULTI")){
@@ -406,10 +409,12 @@ public class ClientHandler implements Runnable {
             return "$" + infoBytes.length + "\r\n" + info + "\r\n";
         }
         else if(command.equalsIgnoreCase("REPLCONF")){
-            if (parts.length > 4 && parts[4].equalsIgnoreCase("GETACK")) {
-                return "*3\r\n$8\r\nREPLCONF\r\n$3\r\nACK\r\n$1\r\n0\r\n";
-            }
-            return "+OK\r\n";
+                if (parts.length > 4 && parts[4].equalsIgnoreCase("GETACK")) {
+                    String offsetStr = String.valueOf(this.offset);
+                    return "*3\r\n$8\r\nREPLCONF\r\n$3\r\nACK\r\n$"
+                            + offsetStr.length() + "\r\n" + offsetStr + "\r\n";
+                }
+                return "+OK\r\n";
         }
         return "-ERR unknown command '" + command + "'\r\n";
     }
