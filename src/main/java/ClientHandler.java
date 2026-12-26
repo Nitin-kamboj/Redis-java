@@ -22,11 +22,16 @@ public class ClientHandler implements Runnable {
             "UkVESVMwMDEx+glyZWRpcy12ZXIFNy4yLjD6CnJlZGlzLWJpdHPAQPoFY3RpbWXCbQi8ZfoIdXNlZC1tZW3CsMQQAPoIYW9mLWJhc2XAAP/wbjv+wP9aog=="
     );
     private static final List<OutputStream> replicas = Collections.synchronizedList(new ArrayList<>());
+    private final boolean isFromMaster;
 
     // different socketClient for every different user.
-    public ClientHandler(Socket socket, String role) {
+    public ClientHandler(Socket socket, String role, boolean isFrommaster) {
         this.clientSocket = socket;
         this.role = role;
+        this.isFromMaster = isFrommaster;
+    }
+    public ClientHandler(Socket socket, String role) {
+        this(socket, role, false);
     }
 
     private static class BlockedWaiter {
@@ -104,7 +109,7 @@ public class ClientHandler implements Runnable {
                 }
                 else {
                     String response = executeCommand(parts);
-                    if (response != null) {
+                    if (response != null  && !isFromMaster) {
                         clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
                     }
                     if (command.equalsIgnoreCase("SET")) {

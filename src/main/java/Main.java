@@ -79,7 +79,7 @@ public class Main {
           // The below loop is to handle multiple client, even though if there is only 1 client this loop will run one time
           while (true) {
             clientSocket = serverSocket.accept();
-            pool.execute(new ClientHandler(clientSocket, role));
+            pool.execute(new ClientHandler(clientSocket, role,true ));
           }
         } catch (IOException e) {
           System.out.println("IOException: " + e.getMessage());
