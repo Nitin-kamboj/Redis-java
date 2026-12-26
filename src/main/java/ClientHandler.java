@@ -21,6 +21,7 @@ public class ClientHandler implements Runnable {
     private static final byte[] EMPTY_RDB = Base64.getDecoder().decode(
             "UkVESVMwMDEx+glyZWRpcy12ZXIFNy4yLjD6CnJlZGlzLWJpdHPAQPoFY3RpbWXCbQi8ZfoIdXNlZC1tZW3CsMQQAPoIYW9mLWJhc2XAAP/wbjv+wP9aog=="
     );
+    private static final List<OutputStream> replicas = Collections.synchronizedList(new ArrayList<>());
 
     // different socketClient for every different user.
     public ClientHandler(Socket socket, String role) {
@@ -98,11 +99,37 @@ public class ClientHandler implements Runnable {
                     String rdbHeader = "$" + EMPTY_RDB.length + "\r\n";
                     out.write(rdbHeader.getBytes(StandardCharsets.UTF_8));
                     out.write(EMPTY_RDB);
+                    out.flush();
+                    replicas.add(out);
                 }
                 else {
                     String response = executeCommand(parts);
                     if (response != null) {
                         clientSocket.getOutputStream().write(response.getBytes(StandardCharsets.UTF_8));
+                    }
+                    if (command.equalsIgnoreCase("SET")) {
+                        byte[] data = rawRequest.getBytes(StandardCharsets.UTF_8);
+//                        for(OutputStream replica: replicas){
+//                            try {
+//                                replica.write(data);
+//                                replica.flush();
+//                            }
+//                            catch (IOException e) {
+//                                    replicas.remove(replica);
+//                                }
+//                        }
+                        synchronized (replicas) {
+                            Iterator<OutputStream> it = replicas.iterator();
+                            while (it.hasNext()) {
+                                OutputStream replica = it.next();
+                                try {
+                                    replica.write(data);
+                                    replica.flush();
+                                } catch (IOException e) {
+                                    it.remove();
+                                }
+                            }
+                        }
                     }
                 }
                 clientSocket.getOutputStream().flush();
