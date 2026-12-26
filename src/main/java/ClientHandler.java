@@ -402,6 +402,9 @@ public class ClientHandler implements Runnable {
             return "$" + infoBytes.length + "\r\n" + info + "\r\n";
         }
         else if(command.equalsIgnoreCase("REPLCONF")){
+            if (parts.length > 4 && parts[4].equalsIgnoreCase("GETACK")) {
+                return "*3\r\n$8\r\nREPLCONF\r\n$3\r\nACK\r\n$1\r\n0\r\n";
+            }
             return "+OK\r\n";
         }
         return "-ERR unknown command '" + command + "'\r\n";
