@@ -428,7 +428,7 @@ public class ClientHandler implements Runnable {
         if (wokeAny) listLock.notifyAll();
     }
 
-    private static String readLine(InputStream in) throws IOException {
+    public static String readLine(InputStream in) throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         int prev = -1, curr;
         while ((curr = in.read()) != -1) {

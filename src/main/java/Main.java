@@ -65,7 +65,16 @@ public class Main {
                     String psync = "*3\r\n$5\r\nPSYNC\r\n$1\r\n?\r\n$2\r\n-1\r\n";
                     masterOut.write(psync.getBytes(StandardCharsets.UTF_8));
                     masterOut.flush();
-                    masterIn.read(buffer);
+                    ClientHandler.readLine(masterIn);
+
+                    String rdbHeader = ClientHandler.readLine(masterIn);
+                    if (rdbHeader != null && rdbHeader.startsWith("$")) {
+                        int rdbLen = Integer.parseInt(rdbHeader.substring(1));
+                        masterIn.readNBytes(rdbLen);
+                    }
+
+// Handle propagated commands from the master in the background (isFromMaster = true)
+                    pool.execute(new ClientHandler(masterSocket, role, true));
 
                 } catch (IOException e) {
                     System.out.println("Failed to connect to master: " + e.getMessage());
@@ -79,7 +88,7 @@ public class Main {
           // The below loop is to handle multiple client, even though if there is only 1 client this loop will run one time
           while (true) {
             clientSocket = serverSocket.accept();
-            pool.execute(new ClientHandler(clientSocket, role,true ));
+            pool.execute(new ClientHandler(clientSocket, role ));
           }
         } catch (IOException e) {
           System.out.println("IOException: " + e.getMessage());
