@@ -46,11 +46,9 @@ public class ClientHandler implements Runnable {
         try {
             // inputStream is used to read multiple requests from the user.
             InputStream inputStream = clientSocket.getInputStream();
-            byte[] buffer = new byte[1024];
-            int bytesRead;
-            while ((bytesRead = inputStream.read(buffer)) != -1) {
-                String rawRequest = new String(buffer, 0, bytesRead, StandardCharsets.UTF_8);
-                String[] parts = rawRequest.split("\r\n");
+            String[] parts;
+            while ((parts = readCommandAsParts(inputStream)) != null) {
+                String rawRequest = String.join("\r\n", parts) + "\r\n";
                 if (parts.length < 3) continue;
 
                 String command = parts[2];
@@ -428,5 +426,39 @@ public class ClientHandler implements Runnable {
         if (list.isEmpty()) listMap.remove(key);
         if (queue.isEmpty()) waitersMap.remove(key);
         if (wokeAny) listLock.notifyAll();
+    }
+
+    private static String readLine(InputStream in) throws IOException {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        int prev = -1, curr;
+        while ((curr = in.read()) != -1) {
+            if (prev == '\r' && curr == '\n') {
+                byte[] bytes = baos.toByteArray();
+                return new String(bytes, 0, bytes.length - 1, StandardCharsets.UTF_8);
+            }
+            baos.write(curr);
+            prev = curr;
+        }
+        return null;
+    }
+
+    private static String[] readCommandAsParts(InputStream in) throws IOException {
+        String header = readLine(in); // e.g. "*3"
+        if (header == null || !header.startsWith("*")) return null;
+
+        int count = Integer.parseInt(header.substring(1));
+        // Match your existing parts[] layout: ["*N", "$len", "CMD", "$len", "arg1", ...]
+        List<String> partsList = new ArrayList<>(1 + count * 2);
+        partsList.add(header);
+        for (int i = 0; i < count; i++) {
+            String lenLine = readLine(in); // e.g. "$3"
+            if (lenLine == null || !lenLine.startsWith("$")) return null;
+            int len = Integer.parseInt(lenLine.substring(1));
+            byte[] data = in.readNBytes(len);
+            readLine(in); // consume trailing \r\n
+            partsList.add(lenLine);
+            partsList.add(new String(data, StandardCharsets.UTF_8));
+        }
+        return partsList.toArray(new String[0]);
     }
 }
