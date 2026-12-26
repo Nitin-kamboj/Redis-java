@@ -417,6 +417,9 @@ public class ClientHandler implements Runnable {
                 }
                 return "+OK\r\n";
         }
+        else if(command.equalsIgnoreCase("WAIT")){
+                return ":0\r\n";
+        }
         return "-ERR unknown command '" + command + "'\r\n";
     }
 
