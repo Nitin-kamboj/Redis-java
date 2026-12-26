@@ -49,7 +49,7 @@ public class ClientHandler implements Runnable {
             String[] parts;
             while ((parts = readCommandAsParts(inputStream)) != null) {
                 String rawRequest = String.join("\r\n", parts) + "\r\n";
-                if (parts.length < 3) continue;'
+                if (parts.length < 3) continue;
                 if (isFromMaster) {
                     this.offset += rawRequest.getBytes(StandardCharsets.UTF_8).length;
                 }
